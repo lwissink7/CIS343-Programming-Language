@@ -1,0 +1,13 @@
+var x = 0;
+if (true) print "if works";
+while (x < 2) {
+    print x;
+    x = x + 1;
+}
+if (true)
+    if (false) print "wrong";
+    else print "nearest if";
+for (var i = 0; i < 3; i = i + 1) print i;
+print true or false and false;
+print false and (1 / 0 == 0);
+print true or (1 / 0 == 0);

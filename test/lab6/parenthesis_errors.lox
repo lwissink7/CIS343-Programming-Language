@@ -1,0 +1,6 @@
+if true) print 1;
+print "after if error";
+while (false print 2;
+print "after while error";
+for (var i = 0; i < 2; i = i + 1 print i;
+print "after for error";
