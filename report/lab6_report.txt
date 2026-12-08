@@ -1,0 +1,116 @@
+Lab 6 Report
+
+Viper now supports if, while, for, and the logical operators and and or. I kept the syntax close to Lox and used the same basic parser and evaluator structure from the previous labs.
+
+Setup
+
+The program uses Python 3 and does not need any external libraries. The three changed Python files are parser.py, ast\_nodes.py, and evaluator.py. All other files are unchanged.
+
+Run the tests from the repository root (with main.py inside src/):
+python src/main.py test/lab6/control\_flow.lox
+python src/main.py test/lab6/if\_variable.lox
+python src/main.py test/lab6/parenthesis\_errors.lox
+
+Test 1 
+
+Input:
+var x = 0;
+if (true) print "if works";
+while (x < 2) {
+print x;
+x = x + 1;
+}
+if (true)
+if (false) print "wrong";
+else print "nearest if";
+for (var i = 0; i < 3; i = i + 1) print i;
+print true or false and false;
+print false and (1 / 0 == 0);
+print true or (1 / 0 == 0);
+
+Expected output:
+if works
+0.0
+1.0
+nearest if
+0.0
+1.0
+2.0
+true
+false
+true
+
+Actual output:
+if works
+0.0
+1.0
+nearest if
+0.0
+1.0
+2.0
+true
+false
+true
+
+Result: Pass
+
+
+
+Test 2 
+
+Input:
+if (true) var x = 5;
+print "still running";
+if (true) {
+var x = 5;
+print x;
+}
+
+Expected output:
+\[line 1] Error: Use braces around variable declaration in if body.
+still running
+5.0
+
+Actual output:
+\[line 1] Error: Use braces around variable declaration in if body.
+still running
+5.0
+
+Result: Pass
+
+
+
+Test 3
+
+Input:
+if true) print 1;
+print "after if error";
+while (false print 2;
+print "after while error";
+for (var i = 0; i < 2; i = i + 1 print i;
+print "after for error";
+
+Expected output:
+\[line 1] Error: Expected '(' after if.
+\[line 3] Error: Expected ')' after while condition.
+\[line 5] Error: Expected ')' after for clauses.
+after if error
+after while error
+after for error
+
+Actual output:
+\[line 1] Error: Expected '(' after if.
+\[line 3] Error: Expected ')' after while condition.
+\[line 5] Error: Expected ')' after for clauses.
+after if error
+after while error
+after for error
+
+Result: Pass
+
+
+
+Known limitations
+
+Viper still does not support functions or classes. A variable declaration directly after if needs braces. The loops do not have break or continue statements. No tests failed in these examples.
+
