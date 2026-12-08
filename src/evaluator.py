@@ -1,4 +1,4 @@
-from ast_nodes import Binary, Unary, Grouping, Literal, Variable, Assign, PrintStmt, ExprStmt, VarStmt, BlockStmt
+from ast_nodes import Binary, Unary, Grouping, Literal, Variable, Assign, PrintStmt, ExprStmt, VarStmt, BlockStmt, IfStmt, WhileStmt, Logical
 
 
 class Evaluator:
@@ -34,6 +34,16 @@ class Evaluator:
                     self.execute(item)
             finally:
                 self.scopes.pop()
+
+        elif isinstance(stmt, IfStmt):
+            if self.is_true(self.evaluate(stmt.condition)):
+                self.execute(stmt.then_branch)
+            elif stmt.else_branch is not None:
+                self.execute(stmt.else_branch)
+
+        elif isinstance(stmt, WhileStmt):
+            while self.is_true(self.evaluate(stmt.condition)):
+                self.execute(stmt.body)
 
     def get_variable(self, token):
         for scope in reversed(self.scopes):
@@ -71,6 +81,18 @@ class Evaluator:
                 return not self.is_true(right)
             elif expr.operator == "-":
                 return -self.to_number(right)
+
+        elif isinstance(expr, Logical):
+            left = self.evaluate(expr.left)
+
+            if expr.operator == "or":
+                if self.is_true(left):
+                    return left
+            else:
+                if not self.is_true(left):
+                    return left
+
+            return self.evaluate(expr.right)
 
         elif isinstance(expr, Binary):
             left = self.evaluate(expr.left)

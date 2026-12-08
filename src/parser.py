@@ -1,4 +1,4 @@
-from ast_nodes import Binary, Unary, Grouping, Literal, Variable, Assign, PrintStmt, ExprStmt, VarStmt, BlockStmt
+from ast_nodes import Binary, Unary, Grouping, Literal, Variable, Assign, PrintStmt, ExprStmt, VarStmt, BlockStmt, IfStmt, WhileStmt, Logical
 
 
 class ParseError(Exception):
@@ -41,6 +41,15 @@ class Parser:
         return VarStmt(name, value)
 
     def statement(self):
+        if self.match(["IF"]):
+            return self.if_statement()
+
+        if self.match(["WHILE"]):
+            return self.while_statement()
+
+        if self.match(["FOR"]):
+            return self.for_statement()
+
         if self.match(["PRINT"]):
             expr = self.expression()
             self.consume("SEMICOLON", "Expected ';' after print statement.")
@@ -55,6 +64,66 @@ class Parser:
         expr = self.expression()
         self.consume("SEMICOLON", "Expected ';' after expression.")
         return ExprStmt(expr)
+
+    def if_statement(self):
+        self.consume("LEFT_PAREN", "Expected '(' after if.")
+        condition = self.expression()
+        self.consume("RIGHT_PAREN", "Expected ')' after if condition.")
+
+        if self.check("VAR"):
+            self.error(self.peek(), "Use braces around variable declaration in if body.")
+
+        then_branch = self.statement()
+        else_branch = None
+
+        if self.match(["ELSE"]):
+            else_branch = self.statement()
+
+        return IfStmt(condition, then_branch, else_branch)
+
+    def while_statement(self):
+        self.consume("LEFT_PAREN", "Expected '(' after while.")
+        condition = self.expression()
+        self.consume("RIGHT_PAREN", "Expected ')' after while condition.")
+        body = self.statement()
+        return WhileStmt(condition, body)
+
+    def for_statement(self):
+        self.consume("LEFT_PAREN", "Expected '(' after for.")
+
+        initializer = None
+        if self.match(["SEMICOLON"]):
+            pass
+        elif self.match(["VAR"]):
+            initializer = self.var_declaration()
+        else:
+            initializer = self.expression()
+            self.consume("SEMICOLON", "Expected ';' after for initializer.")
+            initializer = ExprStmt(initializer)
+
+        condition = None
+        if not self.check("SEMICOLON"):
+            condition = self.expression()
+        self.consume("SEMICOLON", "Expected ';' after for condition.")
+
+        increment = None
+        if not self.check("RIGHT_PAREN"):
+            increment = self.expression()
+        self.consume("RIGHT_PAREN", "Expected ')' after for clauses.")
+
+        body = self.statement()
+
+        if increment is not None:
+            body = BlockStmt([body, ExprStmt(increment)])
+
+        if condition is None:
+            condition = Literal(True)
+        body = WhileStmt(condition, body)
+
+        if initializer is not None:
+            body = BlockStmt([initializer, body])
+
+        return body
 
     def block(self):
         statements = []
@@ -71,7 +140,7 @@ class Parser:
         return self.assignment()
 
     def assignment(self):
-        expr = self.equality()
+        expr = self.or_expr()
 
         if self.match(["EQUAL"]):
             equals = self.previous()
@@ -81,6 +150,26 @@ class Parser:
                 return Assign(expr.name, value)
 
             self.error(equals, "Invalid assignment target.")
+
+        return expr
+
+    def or_expr(self):
+        expr = self.and_expr()
+
+        while self.match(["OR"]):
+            operator = self.previous()
+            right = self.and_expr()
+            expr = Logical(expr, operator.text, right)
+
+        return expr
+
+    def and_expr(self):
+        expr = self.equality()
+
+        while self.match(["AND"]):
+            operator = self.previous()
+            right = self.equality()
+            expr = Logical(expr, operator.text, right)
 
         return expr
 
@@ -166,14 +255,11 @@ class Parser:
 
     def synchronize(self):
         while not self.is_end():
-            if self.current > 0 and self.previous().kind == "SEMICOLON":
-                return
-
             if self.peek().kind == "SEMICOLON":
                 self.advance()
                 return
 
-            if self.peek().kind in ["PRINT", "VAR", "LEFT_BRACE", "RIGHT_BRACE"]:
+            if self.peek().kind == "RIGHT_BRACE":
                 return
 
             self.advance()
